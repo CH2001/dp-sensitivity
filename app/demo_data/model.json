@@ -1,0 +1,53 @@
+{
+  "model_version": "customer-fe-v2",
+  "coefficients": {
+    "rate_advantage_pp": 3.9774357538388836,
+    "eb_rate_advantage_pp": 1.7072410679347516,
+    "previous_growth_pct": 0.21617304509030935,
+    "loan_burden_pct": -0.15257400798022008,
+    "fd_share_pct": 0.024710798124862435,
+    "activity_100": 0.1068208909363894
+  },
+  "feature_means": {
+    "rate_advantage_pp": 0.045307772684436295,
+    "eb_rate_advantage_pp": 0.0331851130808317,
+    "previous_growth_pct": -1.2881783051012652,
+    "loan_burden_pct": 1.6725123034453353,
+    "fd_share_pct": 27.63410614673647,
+    "activity_100": 0.6998621153846153
+  },
+  "true_coefficients": {
+    "rate_advantage_pp": 4.0,
+    "eb_rate_advantage_pp": 1.7,
+    "previous_growth_pct": 0.23,
+    "loan_burden_pct": -0.17,
+    "fd_share_pct": 0.012,
+    "activity_100": 0.12
+  },
+  "training_rows": 156000,
+  "training_customers": 6000,
+  "train_outcome_end": "2026-04",
+  "scoring_month": "2026-10",
+  "rate_delta_min": -0.2,
+  "rate_delta_max": 0.5,
+  "training_rate_min": 0.3,
+  "training_rate_max": 1.969,
+  "fixed_effect_fallback": -1.764470041830036,
+  "features": [
+    "rate_advantage_pp",
+    "eb_rate_advantage_pp",
+    "previous_growth_pct",
+    "loan_burden_pct",
+    "fd_share_pct",
+    "activity_100"
+  ],
+  "row_counts": {
+    "customers": 6000,
+    "customer_monthly": 204000,
+    "ca_monthly": 286042,
+    "fd_monthly": 135184,
+    "loan_monthly": 165036,
+    "competitor_monthly": 204
+  },
+  "seed": 42
+}
