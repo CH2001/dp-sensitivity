@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from textwrap import wrap
 import numpy as np
 import pandas as pd
 from dash import Dash, dcc, html, dash_table, Input, Output, State
@@ -51,16 +52,23 @@ def card(title,subtitle,body):
     return html.Section([html.H3(title),html.P(subtitle,className='subtext'),body],className='panel')
 
 def style_fig(fig,height=310):
-    fig.update_layout(template='plotly_white',height=height,margin=dict(l=12,r=15,t=15,b=12),font=dict(family='Arial, sans-serif',color=INK,size=12),paper_bgcolor='white',plot_bgcolor='white',legend=dict(orientation='h',y=1.11,x=0),hoverlabel=dict(bgcolor='white'),bargap=.30)
+    fig.update_layout(template='plotly_white',height=height,margin=dict(l=12,r=15,t=15,b=12),font=dict(family='Arial, sans-serif',color=INK,size=12),paper_bgcolor='white',plot_bgcolor='white',legend=dict(orientation='h',y=1,yref='container',yanchor='top',x=0,xanchor='left'),hoverlabel=dict(bgcolor='white'),bargap=.30)
     fig.update_yaxes(gridcolor=GRID,automargin=True,zerolinecolor='#b9c6c9')
     fig.update_xaxes(gridcolor=GRID,automargin=True,zerolinecolor='#b9c6c9')
+    # Multiline category labels leave usable plotting space on narrow screens.
+    categories=list(dict.fromkeys(str(y) for trace in fig.data if trace.type=='bar' and trace.orientation=='h' for y in trace.y))
+    if categories:
+        fig.update_yaxes(tickmode='array',tickvals=categories,ticktext=['<br>'.join(wrap(y,20)) for y in categories])
     return fig
 
 def blank(msg='No customers match these filters.'):
     fig=go.Figure(); fig.add_annotation(text=msg,x=.5,y=.5,xref='paper',yref='paper',showarrow=False); fig.update_xaxes(visible=False); fig.update_yaxes(visible=False); return style_fig(fig)
 
 def graph(id=None,fig=None):
-    kwargs={'config':{'displayModeBar':False,'responsive':True},'className':'graph'}
+    # Let Plotly resize with its card, including after a hidden tab is shown.
+    # responsive=True clears layout.height, so keep the intended height in CSS.
+    height=fig.layout.height if fig is not None and fig.layout.height else {'portfolio-drivers':390,'market-snapshot':300,'market-trend':300}.get(id,310)
+    kwargs={'responsive':True,'config':{'displayModeBar':False,'responsive':True},'className':'graph','style':{'height':height,'width':'100%'}}
     if id: kwargs['id']=id
     if fig is not None: kwargs['figure']=fig
     return dcc.Graph(**kwargs)
@@ -151,7 +159,7 @@ def forecast_information():
             kpi('Interest rate', '1.00% → 1.10%')
         ], className='two-grid'),
 
-        html.Table([
+        html.Div(html.Table([
             html.Thead(html.Tr([
                 html.Th('Forecast metric (RM)'),
                 html.Th('T+1'),
@@ -164,7 +172,7 @@ def forecast_information():
                     html.Td(t2)
                 ]) for name, t1, t2 in example_rows
             ])
-        ], className='model-table'),
+        ], className='model-table'),className='model-scroll'),
 
         html.H4('How to interpret this example'),
 
@@ -201,7 +209,7 @@ app.layout=html.Div([
     html.Main([
         html.Section([html.Div([label('SBU',drop('sbu',SCORE.sbu.unique())),label('Sector',drop('sector',SCORE.sector.unique())),label('Current CA rate band (% p.a.)',dcc.RangeSlider(RATE_MIN,RATE_MAX,.05,value=[RATE_MIN,RATE_MAX],id='rate-band',marks={RATE_MIN:f'{RATE_MIN:.1f}%',RATE_MAX:f'{RATE_MAX:.1f}%'},tooltip={'placement':'bottom','always_visible':False},allowCross=False))],className='filters'),html.Div([html.Div([html.Label('Adjust CA rate'),html.Div(id='delta-label',className='delta')]),dcc.Slider(DELTA_MIN,DELTA_MAX,.05,value=.10,id='delta',marks={-.2:'−0.20%',0:'0%',.25:'+0.25%',.5:'+0.50%'},tooltip={'placement':'bottom'})],className='scenario-control')],className='control-panel'),
         html.Div(id='support',className='notice'),
-        dcc.Tabs(id='tabs',value='portfolio',className='tabs',children=[dcc.Tab(label='Portfolio overview',value='portfolio',className='tab',selected_className='tab-selected'),dcc.Tab(label='Customer & account',value='customer',className='tab',selected_className='tab-selected')]),
+        dcc.Tabs(id='tabs',value='portfolio',className='tabs',mobile_breakpoint=0,children=[dcc.Tab(label='Portfolio overview',value='portfolio',className='tab',selected_className='tab-selected'),dcc.Tab(label='Customer & account',value='customer',className='tab',selected_className='tab-selected')]),
         html.Div(id='portfolio-page',children=[html.Div(id='portfolio-kpis',className='kpi-grid'),html.Div([card('Projected CA average balance','Current-rate forecast vs simulated-rate forecast.',graph('balance-chart')),card('Net balance movement','Positive and negative customer-level movements from October.',graph('movement-chart'))],className='two-grid'),html.Div([card('Sector impact · T+2','Ranked by simulated minus current-rate forecast.',graph('sector-chart')),card('Rate sensitivity','Additional CA average balance; some alternative rates may extrapolate.',graph('sensitivity-chart'))],className='two-grid'),html.Div(className='section-heading',children=[html.H2('Market rates'),html.Span('MOCK · Oct 2026',className='section-tag')]),html.Div([card('CA rate comparison','Illustrative rates, matched to the selected cohort’s SBU mix. Not published bank rates.',graph('market-snapshot')),card('Market rate history',f'Mock OPR: {PEERS.opr_pct.iloc[0]:.2f}% p.a. · Context only; not a model input.',graph('market-trend'))],className='two-grid'),html.Div(className='section-heading',children=[html.H2('Model explainability'),html.Span('MODEL ASSOCIATIONS',className='section-tag')]),html.Div([card('What drives portfolio movement?','T+1 and T+2 cumulative net movement from October at the selected rate. Includes customer reference.',html.Div([html.Div(id='driver-total',className='effect-summary'),graph('portfolio-drivers')])),card('Explore a model effect','Compare unchanged rate, active simulation and adjusted forecast. Change one input; all other initial inputs held fixed.',html.Div([label('Model driver',dcc.Dropdown(id='effect-feature',options=[{'label':v[0],'value':k} for k,v in LEVERS.items()],value='repayment',clearable=False)),html.Div([html.Label('Additional hypothetical change'),html.Strong(id='effect-value')],className='effect-label'),dcc.Slider(-4,4,1,value=0,id='effect-step',marks={-4:'−40%',0:'0%',4:'+40%'},tooltip={'always_visible':False}),html.Div(id='effect-kpis',className='effect-summary'),graph('effect-chart'),html.P(id='effect-note',className='footnote')]))],className='two-grid'),model_specification(),html.Div(id='portfolio-note',className='footnote')]),
         # html.Div(id='customer-page',style={'display':'none'},children=[card('Find a customer','Filter or sort the table, then select a row to view all accounts and loans.',dash_table.DataTable(id='customers',columns=table_columns(COLUMNS),data=[],row_selectable='single',selected_rows=[],filter_action='native',sort_action='native',sort_mode='multi',page_action='native',page_size=9,**table_style())),
         html.Div(id='customer-page',style={'display':'none'},children=[
@@ -347,7 +355,7 @@ def customer_detail(ids,selected,rows,delta):
     drivers=go.Figure(go.Bar(x=c.values,y=c.index,orientation='h',marker_color=[TEAL if v>=0 else RED for v in c],hovertemplate='%{y}<br>RM %{x:+,.0f}<extra></extra>')); drivers.update_xaxes(tickprefix='RM ')
     grid=np.unique(np.round(np.r_[np.arange(DELTA_MIN,DELTA_MAX+.001,.05),0,delta],2)); ice=go.Figure(); base=forecast(df,0,MODEL)
     for horizon,color in [(1,PALE),(2,TEAL)]:
-        vals=[float(forecast(df,float(x),MODEL)[f't{h}'].iloc[0]-base[f't{h}'].iloc[0]) for x in grid]
+        vals=[float(forecast(df,float(x),MODEL)[f't{horizon}'].iloc[0]-base[f't{horizon}'].iloc[0]) for x in grid]
         ice.add_scatter(x=grid,y=vals,mode='lines+markers',name=f'T+{h}',line={'color':color,'width':3})
     ice.add_vline(x=float(delta),line_dash='dot',line_color=NAVY); ice.update_xaxes(ticksuffix='%'); ice.update_yaxes(tickprefix='RM ')
     repay=go.Figure(go.Bar(x=h.snapshot_month,y=h.monthly_loan_repayment,marker_color=NAVY,hovertemplate='RM %{y:,.0f}<extra></extra>')); repay.update_yaxes(tickprefix='RM ')

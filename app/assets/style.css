@@ -12,3 +12,38 @@
 .model-table th,.model-table td{padding:10px;text-align:left;border-bottom:1px solid #e7edef;}
 .model-table th{background:#edf4f4;color:#163d45;}
 .model-table small{color:#58727c;}
+
+/* Keep intrinsic chart/table widths from widening grid and flex containers. */
+.control-panel{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.filters{grid-template-columns:minmax(0,.65fr) minmax(0,1.1fr) minmax(0,1.35fr)}
+.control-panel>*,.filters>*,.kpi,.top>*,.effect-summary>div{min-width:0}
+.graph,.dash-table-container,.model-scroll{width:100%;min-width:0;max-width:100%}
+.tabs{min-width:0}
+.tab,.tab-selected{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.effect-summary:has(.effect-comparison){max-width:100%;overflow-x:auto}
+.section-heading,.effect-label{flex-wrap:wrap}
+.customer-heading h2{overflow-wrap:anywhere}
+
+@media(max-width:1000px){
+  .control-panel{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .top{flex-wrap:wrap;gap:14px;padding:18px 16px}
+  .top h1{font-size:26px}
+  .header-right{text-align:left;white-space:normal}
+  .header-sub{display:block;line-height:1.4}
+  .control-panel{padding:16px;gap:16px}
+  .filters,.two-grid{grid-template-columns:minmax(0,1fr)}
+  .filters{gap:20px}
+  .scenario-control>div:first-child{gap:12px;flex-wrap:wrap}
+  .tabs{flex-direction:row!important;width:100%}
+  .tab,.tab-selected{flex:1 1 0!important;display:flex!important;align-items:center;justify-content:center;min-height:48px}
+  .kpi-grid{gap:10px}
+  .kpi-value{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  .graph{min-height:360px}
+  #effect-chart,.customer-detail .graph{min-height:420px}
+  .effect-summary{gap:10px;flex-wrap:wrap}
+  .effect-summary strong{font-size:18px;overflow-wrap:anywhere}
+  .effect-summary>div+div{padding-left:10px}
+  .section-heading{align-items:flex-start}
+}
